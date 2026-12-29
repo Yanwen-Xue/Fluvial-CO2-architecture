@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Generate LaTeX Table 1 and Table 2 directly from verified analysis/results CSVs."""
+"""Generate LaTeX Table 1 and Table 2 directly from verified baseline CSVs."""
 from __future__ import annotations
 
 from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
-RES = ROOT / "analysis/results"
+RES = ROOT / "data/baseline" if (ROOT / "data/baseline").exists() else ROOT / "analysis/results"
 TAB_DIR = ROOT / "latex/tables"
 TAB_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -34,25 +34,25 @@ Domain \& grid
 Geological ensemble
   & Target net-to-gross ratio (NTG) & 0.12, 0.24, 0.31, 0.40, 0.50 ($|\mathrm{NTG}_{\mathrm{real}}-\mathrm{NTG}| \le 0.006$) \\
   & Sandbody architectures (FLUMY ISBX) & Ribbon (20), Standard (80), Sheet (160) \\
-  & Realizations per group & 8 random seeds (2101--2108); 120 static models total \\
-  & FLUMY internal 45~m sampling window & 6--50~m (NTG 0.12--0.40); 1--45~m (NTG 0.50$^*$); zero padding \\
+  & Realizations per group & 8 realizations per group (common random seeds); 120 static models total \\
+  & FLUMY internal 45~m sampling window & 6--50~m (NTG 0.12--0.40); 1--45~m (NTG 0.50$^*$) \\
 \addlinespace[2pt]
 Petrophysics
   & Channel sand ($\phi$ center / bounds; $K_{\mathrm{anchor}}$; $\sigma_{\log}$) & 0.20 (0.16--0.24); 100~mD; 0.40 \\
   & Levee/silt ($\phi$ center / bounds; $K_{\mathrm{anchor}}$; $\sigma_{\log}$) & 0.14 (0.11--0.17); 2.0~mD; 0.40 \\
   & Fine-grained low-$k$ ($\phi$ center / bounds; $K_{\mathrm{anchor}}$; $\sigma_{\log}$) & 0.08 (0.05--0.11); 0.01~mD; 0.35 \\
-  & Permeability law \& anisotropy & $k_h = (K_{\mathrm{anchor}}/\phi_c^4)\phi^4 10^{\sigma_{\log}Z}$; $k_v/k_h = 0.1$; $|Z| \le 3$ \\
+  & Permeability law \& anisotropy & $k_h = (K_{\mathrm{anchor}}/\phi_c^4)\phi^4 10^{\sigma_{\log}Z}$; $k_v/k_h = 0.1$ \\
   & Lateral buffer ($\phi$; $k_h / k_v$) & 0.08; 0.01 / 0.001~mD \\
   & Caprock \& underburden seals ($\phi$; $k_h / k_v$) & 0.05; $10^{-4}$ / $10^{-5}$~mD \\
 \addlinespace[2pt]
 Initial \& fluid state
-  & Initial pressure \& temperature at 2000~m & 20.0~MPa (hydrostatic), 75.0~$^\circ$C \\
+  & Initial pressure, temperature \& $S_w$ at 2000~m & 20.0~MPa (hydrostatic), 75.0~$^\circ$C, $S_w = 0.999$ \\
   & Brine salinity / rock compressibility & 0.34~mol~kg$^{-1}$ / $6.0 \times 10^{-7}$~kPa$^{-1}$ \\
   & Equation of state \& dissolution & Peng--Robinson EOS; Henry's law aqueous CO$_2$ solubility \\
   & Relative permeability, $P_c$, hysteresis & 21-node drainage tables (identical FR/FP); $P_c = 0$; no hysteresis \\
 \addlinespace[2pt]
 Well \& schedule
-  & Central vertical injector (W1) completion & 15~m (1970.5--1985.5~m; core $k = 15$--29, GEM $K = 18$--32) \\
+  & Central vertical injector (W1) completion & 15 consecutive layers (1970.5--1985.5~m depth) \\
   & Fixed-rate (FR) control & 5000~standard~m$^3$~d$^{-1}$ with 30.0~MPa max BHP limit \\
   & Fixed-pressure (FP) control & 26.0~MPa constant flowing BHP \\
   & Timeline & 20~yr injection + 100~yr post-injection (120~yr total; 240 runs) \\
@@ -60,7 +60,7 @@ Well \& schedule
 \end{tabular}%
 }
 \begin{flushleft}
-\footnotesize $^*$All 120 models share the same reservoir depth (1955.5--2000.5~m) and completion depth (1970.5--1985.5~m); only the internal vertical extraction window within the 60~m FLUMY deposit differs at NTG 0.50. $K_{\mathrm{anchor}}$ denotes the power-law anchor at $\phi_c$, not the realized sample mean.
+\scriptsize $^*$All 120 models share the same reservoir depth (1955.5--2000.5~m) and completion depth (1970.5--1985.5~m); only the internal vertical extraction window within the 60~m FLUMY deposit differs at NTG 0.50. $K_{\mathrm{anchor}}$ denotes the power-law anchor at $\phi_c$, not the realized sample mean.
 \end{flushleft}
 \end{table}
 """
@@ -94,7 +94,7 @@ def write_table2() -> None:
     rows_a = []
     rows_b = []
     for ntg in ntgs:
-        lbl = f"{ntg:.2f}$^*$" if ntg == 0.50 else f"{ntg:.2f}"
+        lbl = f"{ntg:.2f}"
         rows_a.append(
             f"  {lbl} & {fmt_diff('fr', 'bhp_max30_MPa', ntg, 2)} & {fmt_diff('fp', 'cum_kt_well', ntg, 1)} \\\\"
         )
@@ -121,7 +121,7 @@ Target NTG & FR 0--30~d peak BHP (MPa) & FP year-20 injected mass (kt) \\
         + "\n".join(rows_a)
         + r"""
 \midrule
-\multicolumn{3}{@{}l}{\textbf{Panel B: Realizations reaching internal horizon $k=39$ (+10~m above completion) by year 20 (of $n = 8$)}} \\
+\multicolumn{3}{@{}l}{\textbf{Panel B: Realizations advancing $\ge 10$~m above the completion by year 20 (of $n = 8$)}} \\
 \midrule
 Target NTG & FR (Ribbon / Standard / Sheet) & FP (Ribbon / Standard / Sheet) \\
 \midrule
@@ -132,7 +132,7 @@ Target NTG & FR (Ribbon / Standard / Sheet) & FP (Ribbon / Standard / Sheet) \\
 \end{tabular}%
 }
 \begin{flushleft}
-\footnotesize Panel A reports the difference between group medians ($\mathrm{median}_{\mathrm{Ribbon}} - \mathrm{median}_{\mathrm{Sheet}}$) and 95\% percentile intervals from 10{,}000 seed-block bootstrap resamples across the eight shared geological seeds (2101--2108; FR and FP resampled jointly). At NTG 0.12 and 0.24, the 30~MPa FR limit caps individual peaks (12/24 and 6/24 runs, respectively). Panel B lists raw counts ($n = 8$ per group) separated by slashes in fixed Ribbon / Standard / Sheet order; realizations that did not reach $k = 39$ ($S_g \ge 0.05$) remain in the denominator. $^*$NTG 0.50 uses the 1--45~m internal FLUMY sampling window (lower NTGs use 6--50~m) at identical simulation depth and completion geometry.
+\footnotesize Panel A reports the difference between group medians ($\mathrm{median}_{\mathrm{Ribbon}} - \mathrm{median}_{\mathrm{Sheet}}$) and 95\% percentile intervals from 10{,}000 bootstrap resamples paired by the eight common random seeds. At NTG 0.12 and 0.24, the 30~MPa FR limit caps individual peaks (12/24 and 6/24 runs, respectively). Panel B reports the number of realizations in which the plume reached at least 10~m above the perforated interval by the end of injection ($n = 8$ per group, Ribbon / Standard / Sheet order, $S_g \ge 0.05$).
 \end{flushleft}
 \end{table}
 """
