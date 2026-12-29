@@ -1,0 +1,130 @@
+{
+  "n_models": 120,
+  "n_runs": 240,
+  "max_bhp_y20_last_active_vs_interp_diff_kPa": 0.0,
+  "max_layer_closure_rel_err": 2.293244719814868e-15,
+  "n_flagged_review_pass_false": 13,
+  "n_buf_crossed_sg0p05": 10,
+  "n_buf_k44_late": 2,
+  "n_core_k44_total": 103,
+  "t40_all24_have_up44_path": 24,
+  "t12_fr_bhp_limited": 12,
+  "t24_fr_bhp_limited": 6,
+  "t40_fr_hit44_y20_sum": 8,
+  "t40_fr_hit44_y120_sum": 15,
+  "t40_fp_hit44_y120_sum": 16,
+  "t31_fr_y20_f2_R_G": [
+    0.2016,
+    0.1976
+  ],
+  "t50_fr_sheet_y120_ac_med": 0.00025,
+  "table2b_fr_k39": {
+    "0.12": [
+      1,
+      0,
+      0
+    ],
+    "0.24": [
+      2,
+      1,
+      1
+    ],
+    "0.31": [
+      6,
+      3,
+      3
+    ],
+    "0.4": [
+      6,
+      4,
+      2
+    ],
+    "0.5": [
+      8,
+      3,
+      3
+    ]
+  },
+  "table2b_fp_k39": {
+    "0.12": [
+      1,
+      0,
+      1
+    ],
+    "0.24": [
+      3,
+      2,
+      1
+    ],
+    "0.31": [
+      7,
+      5,
+      3
+    ],
+    "0.4": [
+      7,
+      5,
+      4
+    ],
+    "0.5": [
+      8,
+      4,
+      6
+    ]
+  },
+  "paired_k39_totals": {
+    "neither": 63,
+    "fp_only": 14,
+    "fr_only": 0,
+    "both": 43
+  },
+  "fig1_selected_t40": [
+    {
+      "label": "Ribbon",
+      "tag": "poor_t40_s2103",
+      "seed": 2103,
+      "actual_ntg": 0.40238716049382717,
+      "lh_m": 51.34508366951215,
+      "group_median_lh_m": 51.882133369315646,
+      "abs_dev_lh": 0.5370496998034966,
+      "c_geo": 0.9709315026128021,
+      "perf_sand_m": 6
+    },
+    {
+      "label": "Standard",
+      "tag": "standard_t40_s2101",
+      "seed": 2101,
+      "actual_ntg": 0.39755160493827163,
+      "lh_m": 122.10587530691441,
+      "group_median_lh_m": 121.87499683051112,
+      "abs_dev_lh": 0.23087847640329073,
+      "c_geo": 0.9668762623564982,
+      "perf_sand_m": 4
+    },
+    {
+      "label": "Sheet",
+      "tag": "good_t40_s2103",
+      "seed": 2103,
+      "actual_ntg": 0.400480987654321,
+      "lh_m": 156.79387409652787,
+      "group_median_lh_m": 157.2293747640648,
+      "abs_dev_lh": 0.4355006675369282,
+      "c_geo": 0.9786898223617526,
+      "perf_sand_m": 5
+    }
+  ],
+  "fig7_selected_t40": [
+    {
+      "label": "Ribbon",
+      "name": "fr_poor_t40_s2102",
+      "upper5_pct": 6.6430217464186585,
+      "climb_y20_m": 9.0
+    },
+    {
+      "label": "Sheet",
+      "name": "fr_good_t40_s2104",
+      "upper5_pct": 1.6791216246025176,
+      "climb_y20_m": 13.0
+    }
+  ]
+}

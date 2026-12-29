@@ -1,0 +1,12 @@
+# Large simulator binaries & temporary artifacts
+*.sr3
+*.dat
+*.rst
+*.out
+*.irf
+*.mrf
+*.npz
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,16 @@
+row_0,row_1,neither,fp_only,fr_only,both
+0.12,Ribbon,7,0,0,1
+0.12,Sheet,7,1,0,0
+0.12,Standard,8,0,0,0
+0.24,Ribbon,5,1,0,2
+0.24,Sheet,7,0,0,1
+0.24,Standard,6,1,0,1
+0.31,Ribbon,1,1,0,6
+0.31,Sheet,5,0,0,3
+0.31,Standard,3,2,0,3
+0.4,Ribbon,1,1,0,6
+0.4,Sheet,4,2,0,2
+0.4,Standard,3,1,0,4
+0.5,Ribbon,0,0,0,8
+0.5,Sheet,2,3,0,3
+0.5,Standard,4,1,0,3
