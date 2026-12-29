@@ -32,6 +32,8 @@ Fluvial-CO2-architecture/
 │   │   ├── group_results_30.csv        # Group medians and IQRs across 5 NTG × 3 architectures × 2 controls
 │   │   ├── contrasts_ribbon_minus_sheet.csv # Directional Ribbon - Sheet contrasts & 10,000-resample bootstrap 95% CIs
 │   │   ├── layer_gas_y20_240.csv       # 15-layer cumulative wellbore gas entry profiles at year 20
+│   │   ├── upper_zone_mass_fr_48.csv   # Net CO2 mass above completion (years 20 & 120; FR NTG 0.31 & 0.40)
+│   │   ├── fp_core_pressure_t40_24.csv # Core-averaged pressure evolution (years 0-20; FP NTG 0.40)
 │   │   ├── paired_k39.csv              # Paired FR vs. FP arrival comparison (+10 m above completion by year 20)
 │   │   ├── paired_k39_by_arch.csv      # Paired arrival breakdown by architecture
 │   │   ├── buffer_crossing_20261224.csv# Lateral buffer CO2 mass containment audit
