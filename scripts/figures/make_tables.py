@@ -7,7 +7,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "data/baseline" if (ROOT / "data/baseline").exists() else ROOT / "analysis/results"
-TAB_DIR = ROOT / "latex/tables"
+TAB_DIR = ROOT / "outputs/tables" if (ROOT / "data/baseline").exists() else ROOT / "latex/tables"
 TAB_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -17,7 +17,7 @@ def write_table1() -> None:
 \scriptsize
 \setlength{\tabcolsep}{5pt}
 \renewcommand{\arraystretch}{1.15}
-\caption{Simulation design, geological ensemble, and physical input parameters for the 2000~m meandering-fluvial baseline.}
+\caption{Simulation design, geological ensemble, and physical input parameters for the 2000~m meandering-river baseline.}
 \label{tab:params}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}lll@{}}
@@ -26,10 +26,10 @@ Category & Parameter & Value and units \\
 \midrule
 Domain \& grid
   & Full simulation domain ($X \times Y \times Z$) & $3500 \times 3500 \times 95$~m ($162 \times 162 \times 50$ cells) \\
-  & Heterogeneous fluvial core & $1500 \times 1500 \times 45$~m ($150 \times 150 \times 45$; $10 \times 10 \times 1$~m) \\
+  & Heterogeneous reservoir & $1500 \times 1500 \times 45$~m ($150 \times 150 \times 45$; $10 \times 10 \times 1$~m) \\
   & Lateral closed buffer (4 sides, 6 cells/side) & 1000~m/side (widths 20, 40, 80, 160, 320, 380~m outward) \\
   & Overburden caprock / underburden seal & 30~m ($3 \times 10$~m) / 20~m ($2 \times 10$~m); closed outer boundaries \\
-  & Core depth range / reference datum & 1955.5--2000.5~m / 2000.0~m \\
+  & Reservoir depth range / reference datum & 1955.5--2000.5~m / 2000.0~m \\
 \addlinespace[2pt]
 Geological ensemble
   & Target net-to-gross ratio (NTG) & 0.12, 0.24, 0.31, 0.40, 0.50 ($|\mathrm{NTG}_{\mathrm{real}}-\mathrm{NTG}| \le 0.006$) \\
@@ -49,7 +49,7 @@ Initial \& fluid state
   & Initial pressure, temperature \& $S_w$ at 2000~m & 20.0~MPa (hydrostatic), 75.0~$^\circ$C, $S_w = 0.999$ \\
   & Brine salinity / rock compressibility & 0.34~mol~kg$^{-1}$ / $6.0 \times 10^{-7}$~kPa$^{-1}$ \\
   & Equation of state \& dissolution & Peng--Robinson EOS; Henry's law aqueous CO$_2$ solubility \\
-  & Relative permeability, $P_c$, hysteresis & 21-node drainage tables (identical FR/FP); $P_c = 0$; no hysteresis \\
+  & Relative permeability, $P_c$, hysteresis & Drainage relative permeability tabulated at 21 saturation points; $P_c = 0$; no hysteresis \\
 \addlinespace[2pt]
 Well \& schedule
   & Central vertical injector (W1) completion & 15 consecutive layers (1970.5--1985.5~m depth) \\
@@ -60,7 +60,7 @@ Well \& schedule
 \end{tabular}%
 }
 \begin{flushleft}
-\scriptsize $^*$All 120 models share the same reservoir depth (1955.5--2000.5~m) and completion depth (1970.5--1985.5~m); only the internal vertical extraction window within the 60~m FLUMY deposit differs at NTG 0.50. $K_{\mathrm{anchor}}$ denotes the power-law anchor at $\phi_c$, not the realized sample mean.
+\scriptsize $^*$All extracted 45~m intervals were mapped onto the same reservoir grid with identical reservoir depths (1955.5--2000.5~m), completion depths (1970.5--1985.5~m), and vertical distances to the reservoir top; only the internal vertical extraction window within the 60~m FLUMY deposit differs at NTG 0.50. $K_{\mathrm{anchor}}$ denotes the power-law anchor at $\phi_c$, not the realized sample mean.
 \end{flushleft}
 \end{table}
 """
@@ -115,7 +115,7 @@ def write_table2() -> None:
 \toprule
 \multicolumn{3}{@{}l}{\textbf{Panel A: Directional median differences (Ribbon minus Sheet) with seed-block bootstrap 95\% CI}} \\
 \midrule
-Target NTG & FR 0--30~d peak BHP (MPa) & FP year-20 injected mass (kt) \\
+Target NTG & FR: early peak BHP difference (MPa) & FP: cumulative mass difference (kt) \\
 \midrule
 """
         + "\n".join(rows_a)
@@ -132,7 +132,7 @@ Target NTG & FR (Ribbon / Standard / Sheet) & FP (Ribbon / Standard / Sheet) \\
 \end{tabular}%
 }
 \begin{flushleft}
-\footnotesize Panel A reports the difference between group medians ($\mathrm{median}_{\mathrm{Ribbon}} - \mathrm{median}_{\mathrm{Sheet}}$) and 95\% percentile intervals from 10{,}000 bootstrap resamples paired by the eight common random seeds. At NTG 0.12 and 0.24, the 30~MPa FR limit caps individual peaks (12/24 and 6/24 runs, respectively). Panel B reports the number of realizations in which the plume reached at least 10~m above the perforated interval by the end of injection ($n = 8$ per group, Ribbon / Standard / Sheet order, $S_g \ge 0.05$).
+\footnotesize Panel A reports the difference between group medians ($\mathrm{median}_{\mathrm{Ribbon}} - \mathrm{median}_{\mathrm{Sheet}}$) for 0--30~d maximum BHP under fixed-rate (FR) control and 20-year cumulative injected mass under fixed-pressure (FP) control, with 95\% percentile intervals from 10{,}000 bootstrap resamples paired by the eight common random seeds. At NTG 0.12 and 0.24, the 30~MPa FR limit caps individual peaks (12/24 and 6/24 runs, respectively). Panel B reports the number of realizations in which the plume reached at least 10~m above the perforated interval by the end of injection ($n = 8$ per group, Ribbon / Standard / Sheet order, $S_g \ge 0.05$).
 \end{flushleft}
 \end{table}
 """

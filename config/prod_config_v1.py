@@ -1,3 +1,4 @@
+import os
 # -*- coding: utf-8 -*-
 """Single source of truth for FLUMY-GEM 2000 m Formal Production Baseline (v1).
 
@@ -8,7 +9,7 @@ import pathlib
 import numpy as np
 
 VERSION = "prod_2000m_v1_20261223"
-PROD_ROOT = pathlib.Path(r"F:\paper2\connectivity_study\03_production_2000m_v1\prod_2000m_v1_20261223")
+PROD_ROOT = pathlib.Path(os.environ.get("FLUVIAL_CO2_PROD_ROOT", "./raw_simulations"))
 MODELS_DIR = PROD_ROOT / "models_flumy_45"
 DECKS_DIR = PROD_ROOT / "decks"
 RUNS_DIR = PROD_ROOT / "runs"

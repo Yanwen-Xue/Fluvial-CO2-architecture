@@ -1,0 +1,9 @@
+{
+  "seed": 2101,
+  "n_models": 15,
+  "n_runs": 30,
+  "global_max_sg": 0.9999,
+  "shared_sg_vmax": 1.0,
+  "global_max_plume_radius_m": 755.0,
+  "unified_crop_half_m": 755.0
+}

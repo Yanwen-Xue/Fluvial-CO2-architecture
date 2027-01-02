@@ -2,11 +2,11 @@
 """Unified reproducible formal analysis for the 2000 m FLUMY-GEM baseline manuscript.
 
 Reads ONLY authoritative production files under:
-    F:/paper2/connectivity_study/03_production_2000m_v1/prod_2000m_v1_20261223
+    <FLUVIAL_CO2_PROD_ROOT>
 Never writes to the production directory, never launches GEM/FLUMY, and has
 ZERO dependencies on Desktop, legacy 3000 m archives, or temporary caches.
 
-Outputs (all inside F:/paper2/manuscript_new/):
+Outputs (all inside ./):
     analysis/results/source_manifest.csv
     analysis/results/models_relocated.csv
     analysis/results/static_120.csv
@@ -27,6 +27,8 @@ Outputs (all inside F:/paper2/manuscript_new/):
 """
 from __future__ import annotations
 
+import os
+
 import hashlib
 import json
 import math
@@ -43,7 +45,7 @@ from scipy.ndimage import binary_propagation, generate_binary_structure, label
 ROOT = Path(__file__).resolve().parents[2]
 PROD = ROOT.parent / "connectivity_study/03_production_2000m_v1/prod_2000m_v1_20261223"
 if not PROD.is_dir():
-    PROD = Path(r"F:\paper2\connectivity_study\03_production_2000m_v1\prod_2000m_v1_20261223")
+    PROD = Path(os.environ.get("FLUVIAL_CO2_PROD_ROOT", "./raw_simulations"))
 
 OUT = ROOT / "analysis/results"
 FDATA = ROOT / "draw_figures/figure_data"

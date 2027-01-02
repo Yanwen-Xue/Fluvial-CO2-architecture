@@ -17,6 +17,8 @@ Revision highlights:
 """
 from __future__ import annotations
 
+import os
+
 from pathlib import Path
 import json
 import matplotlib
@@ -28,7 +30,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 PROD = ROOT.parent / "connectivity_study/03_production_2000m_v1/prod_2000m_v1_20261223"
 if not PROD.is_dir():
-    PROD = Path(r"F:\paper2\connectivity_study\03_production_2000m_v1\prod_2000m_v1_20261223")
+    PROD = Path(os.environ.get("FLUVIAL_CO2_PROD_ROOT", "./raw_simulations"))
 
 OUT_RES = ROOT / "sensitivity/results"
 OUT_FIG = ROOT / "sensitivity/figures"

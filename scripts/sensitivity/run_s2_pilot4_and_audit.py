@@ -22,6 +22,8 @@ Does NOT launch the remaining 28 runs and does NOT modify any formal baseline fi
 """
 from __future__ import annotations
 
+import os
+
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import re
@@ -33,11 +35,11 @@ import h5py
 import numpy as np
 import pandas as pd
 
-PROD_ROOT = Path(r"F:\paper2\connectivity_study\03_production_2000m_v1\prod_2000m_v1_20261223")
+PROD_ROOT = Path(os.environ.get("FLUVIAL_CO2_PROD_ROOT", "./raw_simulations"))
 sys.path.insert(0, str(PROD_ROOT / "config"))
 import prod_config_v1 as C
 
-SENS_ROOT = Path(r"F:\paper2\manuscript_new\sensitivity")
+SENS_ROOT = Path(__file__).resolve().parents[2] / "data/sensitivity"
 S2_ROOT = SENS_ROOT / "s2_pc_hys"
 DECKS_DIR = S2_ROOT / "decks"
 RUNS_DIR = S2_ROOT / "runs"
@@ -46,7 +48,7 @@ DECKS_DIR.mkdir(parents=True, exist_ok=True)
 RUNS_DIR.mkdir(parents=True, exist_ok=True)
 RES_DIR.mkdir(parents=True, exist_ok=True)
 
-MASTER_240_CSV = Path(r"F:\paper2\manuscript_new\analysis\results\master_240.csv")
+MASTER_240_CSV = Path(__file__).resolve().parents[2] / "data/baseline/master_240.csv"
 
 FACIES_SPECS = [
     dict(rpt_id=1, name="Channel sand", pe_kpa=6.5, lam=2.0, sw_irr_pc=0.15, se_min_pc=0.04, pc_cap_kpa=9500.0, land_C=1.80),

@@ -2,7 +2,7 @@
 """Production plotting script for Fig. 5 (fixed-rate plume morphology, seed 2101) and
 Fig. 7 (fixed-pressure plume morphology, seed 2101).
 
-Outputs directly to F:/paper2/manuscript_new/draw_figures/figures/ (.pdf, .png).
+Outputs directly to outputs/figures/ (.pdf, .png).
 """
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ from matplotlib.lines import Line2D
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "draw_figures/figure_data"
-OUT = ROOT / "draw_figures/figures"
+DATA = ROOT / "data/figure_data" if (ROOT / "data/figure_data").exists() else ROOT / "draw_figures/figure_data"
+OUT = ROOT / "outputs/figures" if (ROOT / "data/figure_data").exists() else ROOT / "draw_figures/figures"
 OUT.mkdir(parents=True, exist_ok=True)
 
 plt.rcParams.update({
@@ -73,22 +73,25 @@ def make_plan_section_matrix(mode: str, stem: str, fields: np.lib.npyio.NpzFile,
     z_edges = np.linspace(2000.5, 1955.5, 46)
     z_cent = np.linspace(2000.0, 1956.0, 45)
 
-    fig = plt.figure(figsize=(10.15, 5.75), facecolor="white")
+    # Tuned so Plan views (1500x1500 m, equal aspect) naturally fill row height with exact 1:1 scale
+    fig_w, fig_h = 10.55, 5.05
+    fig = plt.figure(figsize=(fig_w, fig_h), facecolor="white")
     gs_outer = fig.add_gridspec(
         3, 5, hspace=0.14, wspace=0.13,
-        left=0.068, right=0.945, top=0.845, bottom=0.175,
+        left=0.066, right=0.942, top=0.835, bottom=0.185,
     )
 
     im_ref = None
-    col_centers = []
-    ve_measured = None
+    plan_axes = []
+    sec_axes = []
 
     for r_i, (arch_code, arch_lbl) in enumerate(ARCHS):
+        row_p, row_s = [], []
         for c_i, ntg in enumerate(NTGS):
             tc = int(round(ntg * 100))
             run_name = f"{mode}_{arch_code}_t{tc:02d}_s{SEED}"
 
-            sub_gs = gs_outer[r_i, c_i].subgridspec(1, 2, width_ratios=[1.0, 0.68], wspace=0.09)
+            sub_gs = gs_outer[r_i, c_i].subgridspec(1, 2, width_ratios=[1.0, 0.64], wspace=0.08)
             ax_p = fig.add_subplot(sub_gs[0, 0])
             ax_s = fig.add_subplot(sub_gs[0, 1])
 
@@ -110,6 +113,7 @@ def make_plan_section_matrix(mode: str, stem: str, fields: np.lib.npyio.NpzFile,
             ax_p.plot(0, 0, marker="+", color="#1A2027", ms=4.2, mew=0.75, zorder=5)
             ax_p.set_xlim(-755, 745)
             ax_p.set_ylim(-755, 745)
+            ax_p.set_aspect("equal", adjustable="box")
             ax_p.set_xticks([-600, 0, 600])
             ax_p.set_yticks([-600, 0, 600])
             ax_p.tick_params(length=2.2, pad=2.0, labelsize=7.0)
@@ -146,20 +150,37 @@ def make_plan_section_matrix(mode: str, stem: str, fields: np.lib.npyio.NpzFile,
                 ax_s.set_xticklabels([])
             if r_i == 0:
                 ax_s.set_title("Section", fontsize=7.8, pad=3, color="#2B303A")
-                pb, sb = ax_p.get_position(), ax_s.get_position()
-                col_centers.append(0.5 * (pb.x0 + sb.x1))
-                if ve_measured is None:
-                    w_in = sb.width * 10.15
-                    h_in = sb.height * 5.75
-                    ve_measured = (h_in / 45.0) / (w_in / 1500.0)
+
+            row_p.append(ax_p)
+            row_s.append(ax_s)
+        plan_axes.append(row_p)
+        sec_axes.append(row_s)
+
+    # Resolve equal-aspect Plan boxes, then match each Section height to its paired Plan box
+    fig.canvas.draw()
+    for r_i in range(3):
+        for c_i in range(5):
+            pb = plan_axes[r_i][c_i].get_position()
+            sb = sec_axes[r_i][c_i].get_position()
+            sec_axes[r_i][c_i].set_position([sb.x0, pb.y0, sb.width, pb.height])
+
+    fig.canvas.draw()
+    col_centers = []
+    for c_i in range(5):
+        pb = plan_axes[0][c_i].get_position()
+        sb = sec_axes[0][c_i].get_position()
+        col_centers.append(0.5 * (pb.x0 + sb.x1))
+
+    sb0 = sec_axes[0][0].get_position()
+    ve_measured = ((sb0.height * fig_h) / 45.0) / ((sb0.width * fig_w) / 1500.0)
 
     for c_i, ntg in enumerate(NTGS):
-        fig.text(col_centers[c_i], 0.888, f"NTG = {ntg:.2f}",
+        fig.text(col_centers[c_i], 0.882, f"NTG = {ntg:.2f}",
                  ha="center", va="bottom", fontsize=9.2, fontweight="bold", color="#1A2027")
 
-    fig.text(0.022, 0.848, "Y (m)", ha="left", va="bottom", fontsize=7.8, color="#2B303A")
+    fig.text(0.020, 0.840, "Y (m)", ha="left", va="bottom", fontsize=7.8, color="#2B303A")
     fig.text(0.985, 0.51, "Depth (m)", ha="center", va="center", rotation=270, fontsize=8.4, color="#2B303A")
-    fig.text(0.506, 0.118, "X offset (m)", ha="center", va="center", fontsize=8.6, color="#2B303A")
+    fig.text(0.504, 0.122, "X offset (m)", ha="center", va="center", fontsize=8.6, color="#2B303A")
 
     leg_handles = [
         Line2D([0], [0], color=Y20_COLOR, ls="--", lw=1.0, label="Year 20 boundary ($S_g = 0.05$)"),
@@ -167,9 +188,9 @@ def make_plan_section_matrix(mode: str, stem: str, fields: np.lib.npyio.NpzFile,
         mpatches.Patch(facecolor=PERF_BAND, edgecolor="#B7C8BE", lw=0.5, label="Perforated interval (1970.5–1985.5 m)"),
     ]
     fig.legend(handles=leg_handles, loc="upper center", ncol=3, frameon=False,
-               bbox_to_anchor=(0.506, 0.975), fontsize=8.3, handlelength=2.2, columnspacing=2.2)
+               bbox_to_anchor=(0.504, 0.978), fontsize=8.3, handlelength=2.2, columnspacing=2.2)
 
-    cax = fig.add_axes([0.27, 0.058, 0.36, 0.022])
+    cax = fig.add_axes([0.27, 0.056, 0.36, 0.024])
     cb = fig.colorbar(im_ref, cax=cax, orientation="horizontal")
     cb.set_ticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     cb.ax.tick_params(labelsize=7.6, pad=2)
@@ -179,7 +200,7 @@ def make_plan_section_matrix(mode: str, stem: str, fields: np.lib.npyio.NpzFile,
     fig.savefig(OUT / f"{stem}.pdf", facecolor="white")
     fig.savefig(OUT / f"{stem}.png", dpi=300, facecolor="white")
     plt.close(fig)
-    print(f"  saved figures/{stem} (.pdf, .png) | Section VE = {ve_measured:.1f}x")
+    print(f"  saved figures/{stem} (.pdf, .png) | Section VE = {ve_measured:.2f}x")
     return float(ve_measured)
 
 

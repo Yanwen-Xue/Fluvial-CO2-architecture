@@ -2,10 +2,12 @@
 """Production plotting script for Fig. 2 (petrophysics & drainage relperm), Fig. 3 (architecture & C_geo),
 Fig. 4 (fixed-rate BHP matrix), and Fig. 6 (fixed-pressure rate & cumulative mass matrix).
 
-Outputs directly to F:/paper2/manuscript_new/draw_figures/figures/ (.pdf, .png, .svg).
+Outputs to outputs/figures/ (.pdf, .png, .svg) in standalone repository mode.
 """
 from __future__ import annotations
 
+import argparse
+import os
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
@@ -16,13 +18,11 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
-PROD = ROOT.parent / "connectivity_study/03_production_2000m_v1/prod_2000m_v1_20261223"
-if not PROD.is_dir():
-    PROD = Path(r"F:\paper2\connectivity_study\03_production_2000m_v1\prod_2000m_v1_20261223")
-
-RES = ROOT / "analysis/results"
-DATA = ROOT / "draw_figures/figure_data"
-OUT = ROOT / "draw_figures/figures"
+PROD = Path(os.environ.get("FLUVIAL_CO2_PROD_ROOT", str(ROOT / "raw_simulations")))
+RES = ROOT / "data/baseline" if (ROOT / "data/baseline").exists() else ROOT / "analysis/results"
+SENS = ROOT / "data/sensitivity" if (ROOT / "data/sensitivity").exists() else ROOT / "sensitivity/results"
+DATA = ROOT / "data/figure_data" if (ROOT / "data/figure_data").exists() else ROOT / "draw_figures/figure_data"
+OUT = ROOT / "outputs/figures" if (ROOT / "data/baseline").exists() else ROOT / "draw_figures/figures"
 OUT.mkdir(parents=True, exist_ok=True)
 
 plt.rcParams.update({
@@ -94,11 +94,18 @@ def grab_relperm_table(dat_path: Path, key: str) -> np.ndarray:
 def make_fig02() -> None:
     fr_dat = PROD / "decks/fr_poor_t12_s2101.dat"
     fp_dat = PROD / "decks/fp_poor_t12_s2101.dat"
-    swt_fr = grab_relperm_table(fr_dat, "*SWT")
-    sgt_fr = grab_relperm_table(fr_dat, "*SGT")
-    swt_fp = grab_relperm_table(fp_dat, "*SWT")
-    sgt_fp = grab_relperm_table(fp_dat, "*SGT")
-    assert np.allclose(swt_fr, swt_fp) and np.allclose(sgt_fr, sgt_fp)
+    if fr_dat.exists() and fp_dat.exists():
+        swt_fr = grab_relperm_table(fr_dat, "*SWT")
+        sgt_fr = grab_relperm_table(fr_dat, "*SGT")
+        swt_fp = grab_relperm_table(fp_dat, "*SWT")
+        sgt_fp = grab_relperm_table(fp_dat, "*SGT")
+        assert np.allclose(swt_fr, swt_fp) and np.allclose(sgt_fr, sgt_fp)
+    else:
+        import json
+        j = json.loads((SENS / "s2_gem_swt_sgt_tables.json").read_text(encoding="utf-8"))
+        r1 = j["RPT1_Channel sand"]
+        swt_fr = np.asarray(r1["SWT_21node_Pcow0"], dtype=float)
+        sgt_fr = np.asarray(r1["SGT_CandidateA_21node_true_Pe"], dtype=float)
     assert len(swt_fr) == 21 and len(sgt_fr) == 21
 
     fig, axes = plt.subplots(2, 2, figsize=(8.2, 6.1))
@@ -148,7 +155,7 @@ def make_fig02() -> None:
     ax_d.set_xlim(-0.02, 1.02)
     ax_d.set_ylim(-0.03, 1.08)
     ax_d.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax_d.set_title("Drainage relative permeability (21 nodes)", loc="left", fontsize=9.2, fontweight="normal", pad=5)
+    ax_d.set_title("Drainage relative permeability", loc="left", fontsize=9.2, fontweight="normal", pad=5)
     ax_d.text(-0.18, 1.07, "d", transform=ax_d.transAxes, fontsize=10.5, fontweight="bold", va="bottom")
     ax_d.set_xlabel(r"Gas saturation, $S_g = 1 - S_w$ (-)")
     ax_d.set_ylabel(r"Relative permeability, $k_r$ (-)")
@@ -175,7 +182,20 @@ def make_fig03() -> None:
     )
     cmap_fac = mcolors.ListedColormap(["#E3E7EA", "#EFE3B6", "#C98A2E"])
     norm_fac = mcolors.BoundaryNorm([-0.5, 0.5, 1.5, 2.5], cmap_fac.N)
-    cmap_cgeo = trunc_cmap("YlGnBu", 0.05, 0.88)
+    # Harmonized warm low-saturation continuous colormap for Panel (c) (0.50-1.00, linear)
+    cmap_cgeo = mcolors.LinearSegmentedColormap.from_list(
+        "cgeo_warm",
+        [
+            (0.00, "#F7F5EF"),
+            (0.30, "#EBE4D2"),
+            (0.50, "#DED1B5"),
+            (0.70, "#D3BD98"),
+            (0.80, "#C5A77F"),
+            (0.90, "#B58B60"),
+            (1.00, "#946B48"),
+        ],
+        N=512,
+    )
 
     fig = plt.figure(figsize=(9.6, 8.2))
     gs = fig.add_gridspec(3, 3, height_ratios=[1.15, 0.52, 0.48], hspace=0.32, wspace=0.14,
@@ -254,12 +274,19 @@ def make_fig03() -> None:
     for r_i, lab in enumerate(ARCH_LIST):
         for c_i, ntg in enumerate(NTGS):
             mat_c[r_i, c_i] = float(df_s[(df_s["label"] == lab) & (df_s["target_ntg"] == ntg)]["c_geo"].median())
-    im_c = ax_h.imshow(mat_c, cmap=cmap_cgeo, vmin=0.0, vmax=1.0, aspect="auto")
+    im_c = ax_h.imshow(mat_c, cmap=cmap_cgeo, vmin=0.50, vmax=1.00, aspect="auto")
+    ax_h.set_xticks(np.arange(-0.5, 5, 1), minor=True)
+    ax_h.set_yticks(np.arange(-0.5, 3, 1), minor=True)
+    ax_h.grid(which="minor", color="white", linestyle="-", linewidth=1.1)
+    ax_h.tick_params(which="minor", bottom=False, left=False)
     for r_i in range(3):
         for c_i in range(5):
             v = mat_c[r_i, c_i]
-            ax_h.text(c_i, r_i, f"{v:.2f}", ha="center", va="center", fontsize=8.4,
-                      fontweight="bold", color="white" if v > 0.62 else "#1A2027")
+            rgba = cmap_cgeo(np.clip((v - 0.50) / 0.50, 0.0, 1.0))
+            lum = 0.2126 * rgba[0] + 0.7152 * rgba[1] + 0.0722 * rgba[2]
+            txt_col = "white" if lum < 0.52 else "#2B2622"
+            ax_h.text(c_i, r_i, f"{v:.3f}", ha="center", va="center", fontsize=8.3,
+                      fontweight="semibold", color=txt_col)
     ax_h.set_xticks(range(5), [f"{n:.2f}" for n in NTGS])
     ax_h.set_yticks(range(3), ARCH_LIST)
     ax_h.set_xlabel("Target NTG")
@@ -272,7 +299,9 @@ def make_fig03() -> None:
     cax_c = fig.add_axes([0.905, hb.y0, 0.015, hb.height])
     cb_c = fig.colorbar(im_c, cax=cax_c)
     cb_c.set_label(r"Median $C_{\mathrm{geo}}$", fontsize=8.0)
-    cb_c.set_ticks([0.0, 0.5, 1.0])
+    cb_c.set_ticks([0.50, 0.65, 0.80, 0.90, 1.00])
+    cb_c.set_ticklabels(["0.50", "0.65", "0.80", "0.90", "1.00"])
+    cb_c.ax.tick_params(labelsize=7.3)
     cb_c.outline.set_linewidth(0.55)
 
     save_all(fig, "Fig03_architecture")
@@ -284,71 +313,96 @@ def make_fig04() -> None:
     labels = d["labels"]
     days_30d = d["days_30d"]
     yrs_20y = d["days_20y"] / 365.25
+    yrs_post = d["days_post"] / 365.25
     bhp_30d = d["bhp_30d"]
     bhp_20y = d["bhp_20y"]
+    bhp_post = d["bhp_post"]
 
-    fig, axes = plt.subplots(2, 5, figsize=(10.2, 5.2), sharey="row")
+    # Independent inset configurations for NTG 0.31, 0.40, 0.50 (y0=0.28 leaves clear gap below 30 MPa cap)
+    INSET_CFG = {
+        0.31: dict(bounds=[0.30, 0.28, 0.66, 0.53], ylim=(19.85, 21.10),
+                   yticks=[20.0, 20.5, 21.0], fmt="{:.1f}"),
+        0.40: dict(bounds=[0.25, 0.28, 0.71, 0.53], ylim=(19.85, 20.55),
+                   yticks=[19.9, 20.2, 20.5], fmt="{:.1f}"),
+        0.50: dict(bounds=[0.25, 0.28, 0.71, 0.53], ylim=(19.87, 20.10),
+                   yticks=[19.90, 20.00, 20.10], fmt="{:.2f}"),
+    }
+
+    fig, axes = plt.subplots(3, 5, figsize=(10.4, 7.1), sharey="row")
     for c_i, ntg in enumerate(NTGS):
-        ax_top = axes[0, c_i]
-        ax_bot = axes[1, c_i]
-        ax_top.axhline(30.0, color="#94A3B8", ls=":", lw=0.75, zorder=1)
-        ax_bot.axhline(30.0, color="#94A3B8", ls=":", lw=0.75, zorder=1)
+        ax_a = axes[0, c_i]
+        ax_b = axes[1, c_i]
+        ax_c = axes[2, c_i]
+        ax_a.axhline(30.0, color="#94A3B8", ls=":", lw=0.80, zorder=1)
+        ax_b.axhline(30.0, color="#94A3B8", ls=":", lw=0.80, zorder=1)
 
         for lab in ARCH_LIST:
             m = (np.isclose(ntgs, ntg)) & (labels == lab)
             col, ls = ARCH_COLOR[lab], ARCH_LS[lab]
-            for row_v in bhp_30d[m]:
-                ax_top.plot(days_30d, row_v, color=col, lw=0.45, alpha=0.22, zorder=2)
-            for row_v in bhp_20y[m]:
-                ax_bot.plot(yrs_20y, row_v, color=col, lw=0.45, alpha=0.22, zorder=2)
-            ax_top.plot(days_30d, np.median(bhp_30d[m], axis=0), color=col, ls=ls, lw=1.45,
-                        label=lab if c_i == 0 else None, zorder=4)
-            ax_bot.plot(yrs_20y, np.median(bhp_20y[m], axis=0), color=col, ls=ls, lw=1.45, zorder=4)
+            for ax, x, arr in ((ax_a, days_30d, bhp_30d[m]),
+                               (ax_b, yrs_20y, bhp_20y[m]),
+                               (ax_c, yrs_post, bhp_post[m])):
+                q25, q50, q75 = np.percentile(arr, [25, 50, 75], axis=0)
+                ax.fill_between(x, q25, q75, color=col, alpha=0.10, edgecolor="none", zorder=2)
+                ax.plot(x, q50, color=col, ls=ls, lw=1.55,
+                        label=lab if (c_i == 0 and ax is ax_a) else None, zorder=4)
 
-        if ntg >= 0.30:
-            ax_in = ax_top.inset_axes([0.33, 0.36, 0.63, 0.50])
+        ntg_key = round(float(ntg), 2)
+        if ntg_key in INSET_CFG:
+            cfg = INSET_CFG[ntg_key]
+            ax_in = ax_a.inset_axes(cfg["bounds"])
             for lab in ARCH_LIST:
                 m = (np.isclose(ntgs, ntg)) & (labels == lab)
                 ax_in.plot(days_30d, np.median(bhp_30d[m], axis=0),
-                           color=ARCH_COLOR[lab], ls=ARCH_LS[lab], lw=1.15)
+                           color=ARCH_COLOR[lab], ls=ARCH_LS[lab], lw=1.25)
             ax_in.set_xlim(0, 30)
-            ax_in.set_ylim(19.95, 21.35)
+            ax_in.set_ylim(*cfg["ylim"])
             ax_in.set_xticks([0, 15, 30])
-            ax_in.set_yticks([20.0, 20.6, 21.2])
-            ax_in.tick_params(labelsize=6.2, pad=1.2)
+            ax_in.set_yticks(cfg["yticks"])
+            ax_in.set_yticklabels([cfg["fmt"].format(y) for y in cfg["yticks"]])
+            ax_in.tick_params(labelsize=6.3, pad=1.2)
             ax_in.grid(True, axis="y", ls="--", lw=0.35, alpha=0.6)
             for sp in ax_in.spines.values():
                 sp.set_color("#8C96A0")
                 sp.set_linewidth(0.55)
 
-        ax_top.set_title(f"NTG = {ntg:.2f}", fontsize=9.0, fontweight="bold", pad=6)
-        ax_top.set_xlim(0, 30)
-        ax_top.set_xticks([0, 10, 20, 30])
-        ax_top.set_ylim(19.5, 30.8)
-        ax_top.set_yticks([20, 22, 24, 26, 28, 30])
+        ax_a.set_title(f"NTG = {ntg:.2f}", fontsize=9.0, fontweight="bold", pad=6)
+        ax_a.set_xlim(0, 30)
+        ax_a.set_xticks([0, 10, 20, 30])
+        ax_a.set_ylim(19.5, 31.5)
+        ax_a.set_yticks([20, 22, 24, 26, 28, 30])
 
-        ax_bot.set_xlim(0, 20)
-        ax_bot.set_xticks([0, 5, 10, 15, 20])
-        ax_bot.set_ylim(19.5, 30.8)
-        ax_bot.set_yticks([20, 22, 24, 26, 28, 30])
-        ax_bot.set_xlabel("Time (years)")
+        ax_b.set_xlim(0, 20)
+        ax_b.set_xticks([0, 5, 10, 15, 20])
+        ax_b.set_ylim(19.5, 31.5)
+        ax_b.set_yticks([20, 22, 24, 26, 28, 30])
+
+        ax_c.set_xlim(20, 120)
+        ax_c.set_xticks([20, 40, 60, 80, 100, 120])
+        ax_c.set_ylim(20.0, 25.5)
+        ax_c.set_yticks([20, 21, 22, 23, 24, 25])
+        ax_c.set_xlabel("Time (years)")
 
         if c_i == 0:
-            ax_top.set_ylabel("BHP, 0–30 d (MPa)")
-            ax_bot.set_ylabel("BHP, 0–20 yr (MPa)")
-            ax_top.text(-0.34, 1.07, "a", transform=ax_top.transAxes, fontsize=10.5, fontweight="bold")
-            ax_bot.text(-0.34, 1.05, "b", transform=ax_bot.transAxes, fontsize=10.5, fontweight="bold")
-            ax_top.text(29.0, 30.18, "30 MPa cap", ha="right", va="bottom", fontsize=6.6, color="#64748B")
+            ax_a.set_ylabel("BHP, 0–30 d (MPa)")
+            ax_b.set_ylabel("BHP, 0–20 yr (MPa)")
+            ax_c.set_ylabel("BHP, 20–120 yr (MPa)")
+            ax_a.text(-0.34, 1.07, "a", transform=ax_a.transAxes, fontsize=10.5, fontweight="bold")
+            ax_b.text(-0.34, 1.05, "b", transform=ax_b.transAxes, fontsize=10.5, fontweight="bold")
+            ax_c.text(-0.34, 1.05, "c", transform=ax_c.transAxes, fontsize=10.5, fontweight="bold")
+            ax_a.text(29.0, 30.22, "30 MPa cap", ha="right", va="bottom", fontsize=6.8, color="#64748B")
         if c_i == 2:
-            ax_top.set_xlabel("Time (days)")
+            ax_a.set_xlabel("Time (days)")
+            ax_b.set_xlabel("Time (years)")
 
-        clean_ax(ax_top, grid_axis="y")
-        clean_ax(ax_bot, grid_axis="y")
+        clean_ax(ax_a, grid_axis="y")
+        clean_ax(ax_b, grid_axis="y")
+        clean_ax(ax_c, grid_axis="y")
 
     handles, leg_labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, leg_labels, loc="upper center", ncol=3, frameon=False,
-               bbox_to_anchor=(0.52, 1.015), fontsize=9.0)
-    fig.tight_layout(rect=[0.01, 0.0, 1.0, 0.955], h_pad=1.05, w_pad=0.55)
+               bbox_to_anchor=(0.52, 0.995), fontsize=9.0)
+    fig.tight_layout(rect=[0.01, 0.0, 1.0, 0.962], h_pad=0.95, w_pad=0.55)
     save_all(fig, "Fig04_fr_pressure")
 
 
@@ -356,65 +410,87 @@ def make_fig06() -> None:
     d = np.load(DATA / "fp_rate_mass_120_ts.npz", allow_pickle=True)
     ntgs = d["ntgs"]
     labels = d["labels"]
-    yrs = d["days_20y"] / 365.25
+    days = d["days_20y"]
+    yrs = days / 365.25
     q_k = d["q_20y"]
     m_kt = d["m_20y"]
 
-    fig, axes = plt.subplots(2, 5, figsize=(10.2, 5.1), sharex=True)
+    early_mask = days <= 30.001
+    days_e = days[early_mask]
+    q_e = q_k[:, early_mask]
+
+    fig, axes = plt.subplots(3, 5, figsize=(10.4, 7.1), sharey="row")
     for c_i, ntg in enumerate(NTGS):
-        ax_q = axes[0, c_i]
-        ax_m = axes[1, c_i]
-        ax_q.axhline(5.0, color="#64748B", ls=":", lw=0.85,
-                     label=r"Fixed rate ($5 \times 10^3$ sm$^3$ d$^{-1}$)" if c_i == 0 else None)
-        ax_m.axhline(68.27, color="#64748B", ls=":", lw=0.85)
+        ax_e, ax_q, ax_m = axes[0, c_i], axes[1, c_i], axes[2, c_i]
+        ax_e.axhline(5.0, color="#94A3B8", ls=":", lw=0.80, zorder=1)
+        ax_q.axhline(5.0, color="#94A3B8", ls=":", lw=0.80, zorder=1)
+        ax_m.axhline(68.27, color="#94A3B8", ls=":", lw=0.80, zorder=1)
 
         for lab in ARCH_LIST:
             m = (np.isclose(ntgs, ntg)) & (labels == lab)
             col, ls = ARCH_COLOR[lab], ARCH_LS[lab]
-            qa, ma = q_k[m], m_kt[m]
-            q_med, q_25, q_75 = np.median(qa, axis=0), np.percentile(qa, 25, axis=0), np.percentile(qa, 75, axis=0)
-            m_med, m_25, m_75 = np.median(ma, axis=0), np.percentile(ma, 25, axis=0), np.percentile(ma, 75, axis=0)
+            for ax, x, arr in ((ax_e, days_e, np.clip(q_e[m], 0.05, None)),
+                               (ax_q, yrs, np.clip(q_k[m], 0.05, None)),
+                               (ax_m, yrs, m_kt[m])):
+                q25, q50, q75 = np.percentile(arr, [25, 50, 75], axis=0)
+                ax.fill_between(x, q25, q75, color=col, alpha=0.11, edgecolor="none", zorder=2)
+                ax.plot(x, q50, color=col, ls=ls, lw=1.55,
+                        label=lab if (c_i == 0 and ax is ax_e) else None, zorder=4)
 
-            ax_q.fill_between(yrs, np.maximum(q_25, 0.12), q_75, color=col, alpha=0.13, edgecolor="none")
-            ax_q.plot(yrs, np.maximum(q_med, 0.12), color=col, ls=ls, lw=1.35,
-                      label=lab if c_i == 0 else None)
-            ax_m.fill_between(yrs, m_25, m_75, color=col, alpha=0.13, edgecolor="none")
-            ax_m.plot(yrs, m_med, color=col, ls=ls, lw=1.35)
+        ax_e.set_title(f"NTG = {ntg:.2f}", fontsize=9.0, fontweight="bold", pad=6)
+        ax_e.set_xscale("log")
+        ax_e.set_yscale("log")
+        ax_e.set_xlim(0.01, 30.0)
+        ax_e.set_xticks([0.01, 0.1, 1, 10])
+        ax_e.set_xticklabels(["0.01", "0.1", "1", "10"])
+        ax_e.set_ylim(0.2, 800)
+        ax_e.set_yticks([1, 10, 100])
 
         ax_q.set_yscale("log")
-        ax_q.set_ylim(0.15, 950.0)
         ax_q.set_xlim(0, 20)
-        ax_q.set_title(f"NTG = {ntg:.2f}", fontsize=9.0, fontweight="bold", pad=5)
+        ax_q.set_xticks([0, 5, 10, 15, 20])
+        ax_q.set_ylim(0.2, 800)
+        ax_q.set_yticks([1, 10, 100])
 
-        ax_m.set_ylim(0, 178)
-        ax_m.set_yticks([0, 40, 80, 120, 160])
+        ax_m.set_xlim(0, 20)
         ax_m.set_xticks([0, 5, 10, 15, 20])
+        ax_m.set_ylim(0, 205)
+        ax_m.set_yticks([0, 50, 100, 150, 200])
         ax_m.set_xlabel("Time (years)")
 
         if c_i == 0:
-            ax_q.set_ylabel(r"Injection rate ($10^3$ sm$^3$ d$^{-1}$)")
-            ax_m.set_ylabel(r"Cumulative CO$_2$ (kt)")
-            ax_q.text(-0.34, 1.07, "a", transform=ax_q.transAxes, fontsize=10.5, fontweight="bold")
-            ax_m.text(-0.34, 1.05, "b", transform=ax_m.transAxes, fontsize=10.5, fontweight="bold")
-        else:
-            ax_q.set_yticklabels([])
-            ax_m.set_yticklabels([])
-        clean_ax(ax_q, grid_axis="y")
-        clean_ax(ax_m, grid_axis="y")
+            ax_e.set_ylabel(r"Rate, 0.01–30 d ($10^3$ sm$^3$ d$^{-1}$)")
+            ax_q.set_ylabel(r"Rate, 0–20 yr ($10^3$ sm$^3$ d$^{-1}$)")
+            ax_m.set_ylabel("Cumulative CO$_2$ (kt)")
+            ax_e.text(-0.34, 1.07, "a", transform=ax_e.transAxes, fontsize=10.5, fontweight="bold")
+            ax_q.text(-0.34, 1.05, "b", transform=ax_q.transAxes, fontsize=10.5, fontweight="bold")
+            ax_m.text(-0.34, 1.05, "c", transform=ax_m.transAxes, fontsize=10.5, fontweight="bold")
+        if c_i == 2:
+            ax_e.set_xlabel("Time (days, log scale)")
+            ax_q.set_xlabel("Time (years)")
+
+        for ax in (ax_e, ax_q, ax_m):
+            clean_ax(ax, grid_axis="y")
 
     handles, leg_labels = axes[0, 0].get_legend_handles_labels()
-    order = [1, 2, 3, 0]
-    fig.legend([handles[i] for i in order], [leg_labels[i] for i in order],
-               loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.51, 1.015), fontsize=8.8)
-    fig.tight_layout(rect=[0.01, 0.0, 1.0, 0.955], h_pad=0.85, w_pad=0.50)
+    fig.legend(handles, leg_labels, loc="upper center", ncol=3, frameon=False,
+               bbox_to_anchor=(0.52, 0.995), fontsize=9.0)
+    fig.tight_layout(rect=[0.01, 0.0, 1.0, 0.962], h_pad=0.95, w_pad=0.55)
     save_all(fig, "Fig06_fp_injection")
 
 
 def main() -> None:
-    make_fig02()
-    make_fig03()
-    make_fig04()
-    make_fig06()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", choices=["fig2", "fig3", "fig4", "fig8", "all"], default="all")
+    args = ap.parse_args()
+    if args.only in ("fig2", "all"):
+        make_fig02()
+    if args.only in ("fig3", "all"):
+        make_fig03()
+    if args.only in ("fig4", "all"):
+        make_fig04()
+    if args.only in ("fig8", "all"):
+        make_fig06()
 
 
 if __name__ == "__main__":

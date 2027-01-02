@@ -6,9 +6,11 @@
         recomputed directly from all 120 formal 2000 m NPZ models and cross-checked against static_120.csv.
 
 Strictly read-only on production data and baseline analysis tables.
-Writes all outputs to F:/paper2/manuscript_new/sensitivity/results/.
+Writes all outputs to data/sensitivity/.
 """
 from __future__ import annotations
+
+import os
 
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
@@ -21,7 +23,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 PROD = ROOT.parent / "connectivity_study/03_production_2000m_v1/prod_2000m_v1_20261223"
 if not PROD.is_dir():
-    PROD = Path(r"F:\paper2\connectivity_study\03_production_2000m_v1\prod_2000m_v1_20261223")
+    PROD = Path(os.environ.get("FLUVIAL_CO2_PROD_ROOT", "./raw_simulations"))
 
 BASE_RES = ROOT / "analysis/results"
 OUT_RES = ROOT / "sensitivity/results"

@@ -10,6 +10,8 @@ means K=1 is BOTTOM? Wait - let's check *DEPTH in formal deck first!).
 """
 from __future__ import annotations
 
+import os
+
 from pathlib import Path
 import subprocess
 import h5py
@@ -18,7 +20,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 PROD = ROOT.parent / "connectivity_study/03_production_2000m_v1/prod_2000m_v1_20261223"
 if not PROD.is_dir():
-    PROD = Path(r"F:\paper2\connectivity_study\03_production_2000m_v1\prod_2000m_v1_20261223")
+    PROD = Path(os.environ.get("FLUVIAL_CO2_PROD_ROOT", "./raw_simulations"))
 
 GEM_EXE = r"D:\CMG2024\GEM\2024.20\Win_x64\EXE\gm202420.exe"
 WORK = ROOT / "sensitivity/zero_inj_tests/_micro_pc_mapping_check"

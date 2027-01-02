@@ -3,7 +3,7 @@
 0–120 yr 45-layer free-phase CO2 inventory evolution across 48 fixed-rate realizations).
 
 Preserves the exact editorial design of v5_editorial/fig8_editorial.py, writing directly to:
-    F:/paper2/manuscript_new/draw_figures/figures/Fig08_injection_depth.{pdf,png,svg}
+    outputs/figures/Fig08_injection_depth.{pdf,png,svg}
 """
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "draw_figures/figure_data"
-OUT = ROOT / "draw_figures/figures"
+DATA = ROOT / "data/figure_data" if (ROOT / "data/figure_data").exists() else ROOT / "draw_figures/figure_data"
+OUT = ROOT / "outputs/figures" if (ROOT / "data/figure_data").exists() else ROOT / "draw_figures/figures"
 OUT.mkdir(parents=True, exist_ok=True)
 
 

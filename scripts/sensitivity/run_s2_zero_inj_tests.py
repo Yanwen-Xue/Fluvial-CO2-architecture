@@ -20,6 +20,8 @@ Does NOT modify any production baseline files.
 """
 from __future__ import annotations
 
+import os
+
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import re
@@ -31,11 +33,11 @@ import h5py
 import numpy as np
 import pandas as pd
 
-PROD_ROOT = Path(r"F:\paper2\connectivity_study\03_production_2000m_v1\prod_2000m_v1_20261223")
+PROD_ROOT = Path(os.environ.get("FLUVIAL_CO2_PROD_ROOT", "./raw_simulations"))
 sys.path.insert(0, str(PROD_ROOT / "config"))
 import prod_config_v1 as C
 
-SENS_ROOT = Path(r"F:\paper2\manuscript_new\sensitivity")
+SENS_ROOT = Path(__file__).resolve().parents[2] / "data/sensitivity"
 WORK_ROOT = SENS_ROOT / "zero_inj_tests"
 RES_DIR = SENS_ROOT / "results"
 WORK_ROOT.mkdir(parents=True, exist_ok=True)

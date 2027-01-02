@@ -40,11 +40,11 @@ for _v in ("OMP_NUM_THREADS", "OMP_THREAD_LIMIT", "MKL_NUM_THREADS", "OPENBLAS_N
     os.environ[_v] = "8"
 os.environ["OMP_DYNAMIC"] = "FALSE"
 
-PROD_ROOT = Path(r"F:\paper2\connectivity_study\03_production_2000m_v1\prod_2000m_v1_20261223")
+PROD_ROOT = Path(os.environ.get("FLUVIAL_CO2_PROD_ROOT", "./raw_simulations"))
 sys.path.insert(0, str(PROD_ROOT / "config"))
 import prod_config_v1 as C
 
-SENS_ROOT = Path(r"F:\paper2\manuscript_new\sensitivity")
+SENS_ROOT = Path(__file__).resolve().parents[2] / "data/sensitivity"
 S2_ROOT = SENS_ROOT / "s2_pc_hys"
 DECKS_DIR = S2_ROOT / "decks"
 RUNS_DIR = S2_ROOT / "runs"
@@ -53,7 +53,7 @@ DECKS_DIR.mkdir(parents=True, exist_ok=True)
 RUNS_DIR.mkdir(parents=True, exist_ok=True)
 RES_DIR.mkdir(parents=True, exist_ok=True)
 
-MASTER_240_CSV = Path(r"F:\paper2\manuscript_new\analysis\results\master_240.csv")
+MASTER_240_CSV = Path(__file__).resolve().parents[2] / "data/baseline/master_240.csv"
 
 MAX_WORKERS = 28
 CORES_PER_JOB = 8  # 28 x 8 = 224 pinned physical cores on Groups >= 1 (Group 0 free)

@@ -1,3 +1,4 @@
+import os
 # -*- coding: utf-8 -*-
 """Publication-grade 4x3 (6-timestep) geological evolution figure:
 Actual through-well Y-Z (transverse to paleoflow, X = 0 m) petrofacies cross-sections
@@ -20,9 +21,9 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 import matplotlib.patches as mpatches
 
-MODELS_DIR = pathlib.Path(r"F:\paper2\connectivity_study\03_production_2000m_v1\prod_2000m_v1_20261223\models_final_120")
-RUNS_DIR = pathlib.Path(r"F:\paper2\connectivity_study\03_production_2000m_v1\prod_2000m_v1_20261223\runs")
-OUT_DIR = pathlib.Path(r"F:\paper2\manuscript_new\draw_figures\figures")
+MODELS_DIR = pathlib.Path(os.environ.get("FLUVIAL_CO2_PROD_ROOT", "./raw_simulations")) / "models_final_120"
+RUNS_DIR = pathlib.Path(os.environ.get("FLUVIAL_CO2_PROD_ROOT", "./raw_simulations")) / "runs"
+OUT_DIR = pathlib.Path(__file__).resolve().parents[2] / "outputs/figures"
 
 SAND_CODES = np.array([1, 2, 3, 5], dtype=np.uint8)
 LEVEE_CODES = np.array([7], dtype=np.uint8)
